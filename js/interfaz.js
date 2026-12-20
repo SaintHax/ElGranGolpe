@@ -118,7 +118,7 @@ function toast(text,kind=''){
   netEmit({t:'toast',text,kind});
 }
 const CORNER={
-  0:`<div class="cn go"><div class="cn-t">SALIDA</div>${ico('go','big',2.6)}<div class="cn-s">Cobra $200 al pasar</div></div>`,
+  0:`<div class="cn go"><div class="cn-t">SALIDA</div>${ico('go','big',2.6)}<div class="cn-s">Cobra 200€ al pasar</div></div>`,
   10:`<div class="cn jail"><div class="jailbox">${ico('jail','',1.5)}<span>EN EL<br>CALABOZO</span></div><div class="cn-s">· solo de visita ·</div></div>`,
   20:`<div class="cn free">${ico('pin','big',1.7)}<div class="cn-t">PUNTO DE<br>ENCUENTRO</div></div>`,
   30:`<div class="cn gojail">${ico('siren','big',1.7)}<div class="cn-t">¡OS HAN<br>PILLADO!</div><div class="cn-s">Ve al calabozo</div></div>`};
@@ -294,11 +294,11 @@ function setupScreen(mode0,code0){
 }
 function showRules(){
   modal(`<h3>Reglas rápidas</h3><ul class="rules">
-   <li>Todos empiezan con <b>$1500</b> y una <b>carta de personaje</b> con una habilidad especial. Al pasar por la Salida cobras <b>$200</b>.</li>
-   <li>Al empezar hay <b>${INGOTS} lingotes de oro</b> repartidos por el tablero. Si caes en una casilla con lingote, te lo llevas. Puedes venderlo al banco por $100 cuando quieras (en «Mis cosas»). En los modos rápidos gana quien junte 5 u 8.</li>
+   <li>Todos empiezan con <b>1500€</b> y una <b>carta de personaje</b> con una habilidad especial. Al pasar por la Salida cobras <b>200€</b>.</li>
+   <li>Al empezar hay <b>${INGOTS} lingotes de oro</b> repartidos por el tablero. Si caes en una casilla con lingote, te lo llevas. Puedes venderlo al banco por 100€ cuando quieras (en «Mis cosas»). En los modos rápidos gana quien junte 5 u 8.</li>
    <li>Lanza los dados y avanza. Si caes en una propiedad libre puedes comprarla; si no, se <b>subasta</b> entre todos.</li>
    <li>Si otro jugador cae en tu propiedad, te paga alquiler. Con el <b>grupo de color completo</b> el alquiler se dobla y puedes construir casas (de forma pareja) y luego un hotel.</li>
-   <li>Vehículos de huida: $25 / 50 / 100 / 200 según cuántos tengas. Instalaciones: 4× o 10× los dados.</li>
+   <li>Vehículos de huida: 25€ / 50 / 100 / 200 según cuántos tengas. Instalaciones: 4× o 10× los dados.</li>
    <li><b>Dobles</b>: vuelves a tirar. Tres dobles seguidos = calabozo.</li>
    <li>Calabozo: paga la fianza, usa una tarjeta o intenta sacar dobles (máximo 3 intentos).</li>
    <li>Si te quedas en negativo, vende lingotes o casas, o hipoteca. Si no puedes pagar, bancarrota.</li>

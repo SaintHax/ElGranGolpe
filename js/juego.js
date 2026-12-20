@@ -2,7 +2,7 @@
 let G=null,busy=false,cpuTimer=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=n=>'$'+n;
+const money=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('es-ES')+'€';
 const P=()=>G.players[G.cur];
 const has=(pi,k)=>G.players[pi].crew===k;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
