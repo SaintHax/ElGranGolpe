@@ -88,10 +88,13 @@ button.danger{background:linear-gradient(180deg,#e04848,#a82424);border-color:#7
 .ostrip.new{animation:stripIn .7s var(--ease) both}
 @keyframes stripIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .icw{position:relative;display:flex;justify-content:center;align-items:center}
-.ingot{position:absolute;right:calc(var(--u) * -.17);bottom:calc(var(--u) * -.04);width:calc(var(--u) * .3);height:calc(var(--u) * .15);z-index:2;transform:rotate(-10deg);
-  background:linear-gradient(115deg,#9a6c0c 0%,#e6b422 30%,#fff6c2 45%,#e6b422 60%,#9a6c0c 100%) 0 0/300% 100%;
-  clip-path:polygon(14% 0,86% 0,100% 100%,0 100%);filter:drop-shadow(0 1px 1px #000);animation:goldShine 3.5s linear infinite}
-@keyframes goldShine{to{background-position:-300% 0}}
+/* Casilla con lingote: marco dorado con brillo que recorre el borde */
+.gframe{position:absolute;inset:0;z-index:3;pointer-events:none;padding:calc(var(--u) * .065);
+  background:linear-gradient(115deg,#8a5d08 0%,#d9a520 22%,#fff3b8 34%,#e8b52a 46%,#9a6c0c 60%,#e6b422 78%,#fff0a8 88%,#8a5d08 100%) 0 0/250% 250%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  box-shadow:inset 0 0 0 1px #5c3d0466;animation:goldShine 4s linear infinite}
+.cell.hasgold .in{background:radial-gradient(ellipse at 50% 55%,#f6d77a40,transparent 70%)}
+@keyframes goldShine{to{background-position:-250% -250%}}
 /* Casilla donde está el jugador del turno */
 .cell.here::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;border:3px solid var(--gold);
   box-shadow:inset 0 0 calc(var(--u) * .35) #e8bd5588;animation:pulse 1.6s ease-in-out infinite}
@@ -364,3 +367,53 @@ input.bad{border-color:var(--danger)!important;box-shadow:0 0 0 3px #d33a3a33}
 details{margin-top:var(--g3)}
 details summary{cursor:pointer}
 @media (max-width:1100px){#app{flex-direction:column;overflow:auto;height:auto}#board{--s:min(96vw,96vh)}#side{max-width:none;width:100%;height:auto}body{overflow:auto}}
+
+/* ---------- Dados clicables ---------- */
+.dicebox{border-radius:calc(var(--u) * .3);padding:calc(var(--u) * .2) calc(var(--u) * .3) calc(var(--u) * .12);transition:background .3s,box-shadow .3s}
+.dicebox.canroll{cursor:pointer;background:radial-gradient(ellipse at 50% 40%,#f4cf5a33,#0000 70%)}
+.dicebox.canroll .die3{animation:diceIdle 1.6s ease-in-out infinite}
+.dicebox.canroll .die3:nth-child(2){animation-delay:.2s}
+.dicebox.canroll:hover .die3{animation-duration:.5s}
+.dicebox.canroll:hover .dsum{background:#3a2c10;box-shadow:0 0 0 2px #f4cf5a,0 6px 18px #f4cf5a55}
+.dsum .tap{color:#f4cf5a;text-transform:uppercase;letter-spacing:.08em}
+@keyframes diceIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--u) * -.08))}}
+
+/* ---------- Distribución a pantalla completa (3 columnas) ---------- */
+@media (min-width:1440px){
+  #app{display:grid;height:100vh;padding:16px 24px;column-gap:24px;row-gap:12px;align-items:stretch;
+    grid-template-columns:minmax(330px,1fr) auto minmax(330px,1fr);
+    grid-template-rows:auto auto auto minmax(0,1fr);
+    grid-template-areas:"head board table" "players board table" "controls board table" "log board groups"}
+  #side{display:contents}
+  #board{grid-area:board;align-self:center;--s:min(calc(100vh - 32px),calc(100vw - 780px))}
+  .head{grid-area:head}#players{grid-area:players}#controls{grid-area:controls}#log{grid-area:log}
+  #table{grid-area:table;overflow-y:auto;min-height:0}
+  #groups{grid-area:groups;overflow-y:auto;min-height:0}
+  #side>.box{animation:sideInR .8s var(--ease) both}
+  #side>.box:nth-child(2){animation-delay:.08s}#side>.box:nth-child(3){animation-delay:.16s}#side>.box:nth-child(4){animation-name:sideIn;animation-delay:.12s}
+  .hand{padding-left:20px}
+  .mini{width:70px;height:96px;margin-left:-18px}
+  .mini .mh{height:17px}.mini .mico{width:28px;height:28px;margin:8px auto 4px}.mini .mn{font-size:9px}
+  .bill{width:72px;height:38px}.bill .bv{font-size:17px}
+}
+@keyframes sideInR{from{opacity:0;transform:translateX(-30px)}}
+
+/* ---------- Resumen del tablero ---------- */
+#groups{display:flex;flex-direction:column;gap:3px}
+#groups h4{margin:0 0 4px;font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.14em}
+.grow{display:grid;grid-template-columns:10px 74px 1fr;align-items:center;gap:8px;padding:3px 6px;border-radius:8px;transition:background .3s}
+.grow.full{background:linear-gradient(90deg,#e8bd5522,#0000)}
+.grow.full .glab::after{content:" ★";color:var(--gold)}
+.gdot{width:10px;height:10px;border-radius:3px;box-shadow:inset 0 1px 0 #fff6,0 0 0 1px #0008}
+.glab{font-size:12px;color:#cfd4de;white-space:nowrap}
+.gsqs{display:flex;gap:6px}
+.gsq{position:relative;width:30px;height:30px;border-radius:7px;background:#ffffff08;border:1px dashed #ffffff26;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#8d93a1;
+  transition:transform .15s var(--ease),background .3s;vertical-align:middle}
+.gsq:hover{transform:translateY(-2px)}
+.gsq.own{border:2px solid var(--oc);background:color-mix(in srgb,var(--oc) 26%,#16181d);color:#fff}
+.gsq.m{opacity:.4}
+.gsq.au::after{content:"";position:absolute;left:-4px;bottom:-4px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c2,#e6b422 55%,#9a6c0c);box-shadow:0 0 6px #e6b422aa,0 1px 2px #000}
+.gico{width:18px;height:18px}
+.gh{position:absolute;right:-5px;top:-6px;min-width:15px;height:15px;border-radius:8px;background:#1f9e48;color:#fff;font:700 10px/15px var(--fh);text-align:center;padding:0 3px;box-shadow:0 1px 3px #000}
+.glegend{margin:6px 0 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.glegend .gsq{width:14px;height:14px;border-radius:4px;cursor:default}.glegend .gsq.au{border-color:transparent;background:none}

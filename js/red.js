@@ -2,7 +2,8 @@
    Sin servidor propio: el anfitrión ejecuta la partida en su navegador y los
    amigos se conectan con WebRTC usando PeerJS (servidor público de emparejamiento).
    El anfitrión manda; los invitados solo envían acciones y reciben el estado. */
-const NET={role:'local',peer:null,conns:{},host:null,myId:null,code:'',seats:[],goal:0,asks:{},askN:0,pending:0,started:false,cardTimer:null};
+const NET={role:'local',peer:null,conns:{},host:null,myId:null,code:'',seats:[],goal:0,asks:{},askN:0,pending:0,started:false,cardTimer:null,seen:{},lastHost:0,beat:null};
+const BEAT=2000,DEAD=9000;
 const PREFIX='elgrangolpe-v1-';
 const CPU_NAMES=['Ganzúa','Bigotes','Relojero','Perla','Capitana','Lince'];
 
@@ -66,9 +67,15 @@ function hostCreate(name,crew,goal){
   const peer=NET.peer=new Peer(PREFIX+NET.code);
   modal('<h3>Creando la sala…</h3><p class="small">Conectando con el servidor de emparejamiento.</p>',[['Cancelar',()=>{netReset();setupScreen()}]]);
   peer.on('open',()=>renderLobby());
+  clearInterval(NET.beat);
+  NET.beat=setInterval(()=>{const now=Date.now();
+    for(const c of Object.values(NET.conns)){
+      if(now-(NET.seen[c.peer]||now)>DEAD){try{c.close()}catch(e){}hostOnClose(c);continue}
+      if(c.open)try{c.send({t:'ping'})}catch(e){}
+    }},BEAT);
   peer.on('connection',conn=>{
-    conn.on('open',()=>{NET.conns[conn.peer]=conn});
-    conn.on('data',m=>hostOnData(conn,m));
+    conn.on('open',()=>{NET.conns[conn.peer]=conn;NET.seen[conn.peer]=Date.now()});
+    conn.on('data',m=>{NET.seen[conn.peer]=Date.now();hostOnData(conn,m)});
     conn.on('close',()=>hostOnClose(conn));
     conn.on('error',()=>{});
   });
@@ -82,6 +89,8 @@ function hostCreate(name,crew,goal){
 function uniqueName(n){let name=n,k=2;const names=new Set(NET.seats.map(s=>s.name));while(names.has(name))name=n+' '+k++;return name}
 function hostOnData(conn,m){
   if(!m||typeof m!=='object')return;
+  if(m.t==='ping')return;
+  if(m.t==='bye'){try{conn.close()}catch(e){}hostOnClose(conn);return}
   if(m.t==='hello'){
     const name=String(m.name||'Jugador').trim().slice(0,16)||'Jugador',crew=CREWK[m.crew]?m.crew:'rand';
     if(NET.started){
@@ -104,7 +113,8 @@ function hostOnData(conn,m){
   }
 }
 function hostOnClose(conn){
-  delete NET.conns[conn.peer];
+  if(conn._gone)return;conn._gone=true;
+  delete NET.conns[conn.peer];delete NET.seen[conn.peer];
   if(NET.role!=='host')return;
   if(!NET.started){NET.seats=NET.seats.filter(s=>s.net!==conn.peer);renderLobby();return}
   const pi=G.players.findIndex(p=>p.net===conn.peer);if(pi<0)return;
@@ -157,7 +167,11 @@ function clientJoin(code,name,crew){
   peer.on('open',id=>{
     NET.myId=id;
     const c=NET.host=peer.connect(PREFIX+code,{reliable:true,serialization:'json'});
-    c.on('open',()=>c.send({t:'hello',name,crew}));
+    c.on('open',()=>{c.send({t:'hello',name,crew});NET.lastHost=Date.now();
+      clearInterval(NET.beat);
+      NET.beat=setInterval(()=>{if(NET.role!=='client')return;
+        if(Date.now()-NET.lastHost>DEAD+3000){netError('El anfitrión no responde: puede que haya cerrado el navegador o perdido la conexión.');return}
+        if(c.open)try{c.send({t:'ping'})}catch(e){}},BEAT)});
     c.on('data',clientOnData);
     c.on('close',()=>{if(NET.role==='client')netError('Se ha perdido la conexión con el anfitrión. Si fue un corte, vuelve a entrar con el mismo nombre.')});
   });
@@ -165,6 +179,7 @@ function clientJoin(code,name,crew){
 }
 function clientOnData(m){
   if(!m||typeof m!=='object')return;
+  NET.lastHost=Date.now();if(m.t==='ping')return;
   switch(m.t){
     case 'lobby':
       if(NET.started)return;
@@ -189,8 +204,8 @@ function clientOnData(m){
 /* ---------- Común ---------- */
 function netReset(){
   const p=NET.peer;
-  Object.assign(NET,{role:'local',peer:null,conns:{},host:null,myId:null,code:'',seats:[],asks:{},pending:0,started:false});
-  clearTimeout(NET.cardTimer);clearTimeout(cpuTimer);
+  Object.assign(NET,{role:'local',peer:null,seen:{},lastHost:0,conns:{},host:null,myId:null,code:'',seats:[],asks:{},pending:0,started:false});
+  clearTimeout(NET.cardTimer);clearTimeout(cpuTimer);clearInterval(NET.beat);
   try{p&&p.destroy()}catch(e){}
 }
 function netError(msg){
@@ -199,3 +214,4 @@ function netError(msg){
   modal(`<h3>Partida online</h3><p>${esc(msg)}</p>`,[['Volver al menú',()=>{netReset();setupScreen()},'primary']]);
 }
 addEventListener('beforeunload',e=>{if(NET.role==='host'&&NET.started&&G&&!G.over){e.preventDefault();e.returnValue=''}});
+addEventListener('pagehide',()=>{try{if(NET.role==='client'&&NET.host&&NET.host.open)NET.host.send({t:'bye'})}catch(e){}});

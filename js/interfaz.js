@@ -77,11 +77,14 @@ let spinN=0,diceSpinning=false,fxBuy=null,prevMoney=null,prevG=null;
 const restRot=(k,v)=>{const [fx,fy]=FACE_ROT[v];return `rotateZ(${k?7:-6}deg) rotateX(${spinN*720+fx}deg) rotateY(${spinN*(k?-720:720)+fy}deg)`};
 const faceHTML=v=>`<div class="face f${v}">${[...Array(9).keys()].map(k=>`<i class="${PIPS[v].includes(k)?'on':''}"></i>`).join('')}</div>`;
 const cubeHTML=(k,v)=>`<div class="die3" data-v="${v}"><div class="cube" style="transform:${restRot(k,v)}">${[1,2,3,4,5,6].map(faceHTML).join('')}</div><div class="dshadow"></div></div>`;
-function diceSum(){const [a,b]=G.dice;return G.rolled?`<span>${a}</span> + <span>${b}</span> = <b>${a+b}</b>${a===b?' <em>¡dobles!</em>':''}`:'Lanza los dados'}
+const canClickRoll=()=>G&&myTurnHuman()&&G.canRoll&&G.pendingBuy==null&&P().money>=0&&!diceSpinning;
+function rollFromDice(){if(canClickRoll())act('roll')}
+function diceSum(){const [a,b]=G.dice;if(canClickRoll())return `${G.rolled?`<span>${a}</span> + <span>${b}</span> = <b>${a+b}</b> · `:''}<b class="tap">Clic para tirar</b>`;return G.rolled?`<span>${a}</span> + <span>${b}</span> = <b>${a+b}</b>${a===b?' <em>¡dobles!</em>':''}`:'Lanza los dados'}
 function renderDice(){const d=$('#dice');if(!d||!G||diceSpinning)return;
+  const box=d.parentElement;box.classList.toggle('canroll',!!canClickRoll());box.title=canClickRoll()?'Lanzar los dados':'';
   d.innerHTML=cubeHTML(0,G.dice[0])+cubeHTML(1,G.dice[1]);const s=$('#dsum');if(s){s.innerHTML=diceSum();s.classList.remove('hide')}}
 function spinDice(){
-  spinN++;diceSpinning=true;
+  spinN++;diceSpinning=true;const bx=$('.dicebox');if(bx)bx.classList.remove('canroll');
   const dies=[...document.querySelectorAll('#dice .die3')],sum=$('#dsum');if(sum)sum.classList.add('hide');
   dies.forEach(d=>{d.classList.remove('toss');void d.offsetWidth;d.classList.add('toss')});
   requestAnimationFrame(()=>dies.forEach((d,k)=>{d.dataset.v=G.dice[k];d.querySelector('.cube').style.transform=restRot(k,G.dice[k])}));
@@ -126,8 +129,8 @@ function renderBoard(){
   let h='';
   SP.forEach((s,i)=>{
     const [r,c]=gridPos(i),sd=side(i),pr=G&&G.props[i];
-    const ing=G&&G.ingots[i]?'<i class="ingot" title="Lingote de oro"></i>':'';
-    const icon=cls=>`<div class="icw">${spIco(i,cls)}${ing}</div>`;
+    const gold=G&&G.ingots[i];
+    const icon=cls=>`<div class="icw">${spIco(i,cls)}</div>`;
     let body;
     if(sd==='corner')body=CORNER[i];
     else if(s.t==='prop'){const hs=pr&&pr.h?(pr.h===5?'<div class="hotel"></div>':'<div class="house"></div>'.repeat(pr.h)):'';
@@ -136,14 +139,14 @@ function renderBoard(){
     if(pr&&pr.o>=0){const nw=fxBuy&&fxBuy.i===i&&Date.now()-fxBuy.t<1500?' new':'';
       body+=`<div class="ostrip${nw}" style="--oc:${G.players[pr.o].col}" title="De ${esc(G.players[pr.o].name)}"></div>`}
     const here=G&&!G.over&&!busy&&P().pos===i?' here':'';
-    h+=`<div class="cell ${sd} ${s.t}${pr&&pr.m?' mort':''}${here}" data-i="${i}" style="grid-row:${r};grid-column:${c}" onclick="openProp(${i})"><div class="in">${body}</div></div>`;
+    h+=`<div class="cell ${sd} ${s.t}${pr&&pr.m?' mort':''}${here}${gold?' hasgold':''}" data-i="${i}" ${gold?'title="Aquí hay un lingote de oro"':''} style="grid-row:${r};grid-column:${c}" onclick="openProp(${i})">${gold?'<i class="gframe"></i>':''}<div class="in">${body}</div></div>`;
   });
   const cp=G&&P();
   h+=`<div class="center"><div class="vaultbg">${ico('vault','',.7)}</div>
     <div class="zone z1"><div class="pile chance">${ico('eye','',1.6)}<span>SOPLO</span></div></div>
     <div class="zone z2"><div class="pile chest">${ico('bag','',1.6)}<span>BOTÍN</span></div></div>
     <div class="title"><div class="tape">EL GRAN GOLPE</div><div class="titlesub">compra · construye · desplúmalos</div></div>
-    <div class="dicebox"><div class="dice" id="dice"></div><div class="dsum" id="dsum"></div></div>
+    <div class="dicebox" onclick="rollFromDice()"><div class="dice" id="dice"></div><div class="dsum" id="dsum"></div></div>
     ${cp?`<div class="turnbig">${tokMini(cp)} Turno de <b style="color:${cp.col}">${esc(cp.name)}</b>${NET.code?`<span class="roomtag">Sala ${NET.code}</span>`:''}</div>`:''}</div>`;
   const B=$('#board'),oldDice=diceSpinning&&$('#dice');
   [...B.children].forEach(c=>{if(c.id!=='toklayer'&&c.id!=='fx')c.remove()});
@@ -199,9 +202,23 @@ function renderTable(){
      ${p.ingots?`<span class="goldrow">${'<span class="gold"></span>'.repeat(Math.min(p.ingots,8))}${p.ingots>8?'+'+(p.ingots-8):''}</span>`:''}</div>
    <h4>Títulos de propiedad (${mine.length})</h4><div class="hand">${mine.map((i,k)=>{const s=SP[i];return `<div class="mini${G.props[i].m?' m':''}" style="--r:${((k-(mine.length-1)/2)*Math.min(5,40/Math.max(1,mine.length))).toFixed(1)}deg" onclick="openProp(${i})" title="${esc(s.n)}"><div class="mh" style="background-color:${s.g?GROUPS[s.g]:'#222'}"></div>${spIco(i,'mico')}<div class="mn">${esc(s.n)}</div></div>`}).join('')||'<span class="small">Sin títulos de propiedad todavía.</span>'}</div>`;
 }
+function renderGroups(){
+  const el=$('#groups');if(!el)return;
+  const sq=i=>{const pr=G.props[i],o=pr&&pr.o>=0?G.players[pr.o]:null,s=SP[i];
+    return `<div class="gsq${o?' own':''}${pr&&pr.m?' m':''}${G.ingots[i]?' au':''}" style="${o?`--oc:${o.col}`:''}" onclick="openProp(${i})" title="${esc(s.n)}${o?' · de '+esc(o.name):' · libre'}">
+      ${spIco(i,'gico')}${pr&&pr.h?`<span class="gh">${pr.h===5?'H':pr.h}</span>`:''}</div>`};
+  const row=(lab,col,ids)=>{const own=ids.map(i=>G.props[i]&&G.props[i].o).filter(o=>o>=0);
+    const full=own.length===ids.length&&own.every(o=>o===own[0]);
+    return `<div class="grow${full?' full':''}"><span class="gdot" style="background:${col}"></span><span class="glab">${lab}</span><div class="gsqs">${ids.map(sq).join('')}</div></div>`};
+  const names={brown:'Marrón',lightblue:'Celeste',pink:'Rosa',orange:'Naranja',red:'Rojo',yellow:'Amarillo',green:'Verde',darkblue:'Azul'};
+  el.innerHTML=`<h4>El tablero de un vistazo</h4>`+Object.keys(GROUPS).map(g=>row(names[g]||g,GROUPS[g],groupIdx(g))).join('')
+    +row('Huida','#8a8f99',SP.map((s,i)=>s.t==='st'?i:-1).filter(i=>i>=0))
+    +row('Servicios','#8a8f99',SP.map((s,i)=>s.t==='ut'?i:-1).filter(i=>i>=0))
+    +`<p class="small glegend"><span class="gsq own" style="--oc:#999"></span> con dueño · <span class="gsq au"></span> lingote · ★ grupo completo</p>`;
+}
 function renderLog(){$('#log').innerHTML=G.log.slice(0,80).map(l=>`<div>${esc(l)}</div>`).join('')}
 function render(){
-  renderBoard();renderPlayers();renderControls();renderTable();renderLog();
+  renderBoard();renderPlayers();renderControls();renderTable();renderGroups();renderLog();
   if(NET.role!=='client'){save();scheduleCPU()}
   netState();
 }
