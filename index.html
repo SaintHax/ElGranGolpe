@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El Gran Golpe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Oswald:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="metal" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d9dce0"/><stop offset=".7" stop-color="#8f959d"/><stop offset="1" stop-color="#555a61"/></radialGradient>
+</defs></svg>
+<div id="app">
+  <div id="board"></div>
+  <div id="side">
+    <div class="box head"><h1><span>EL GRAN GOLPE</span></h1><div><button onclick="showRules()">Reglas</button> <button onclick="setupScreen()">Nueva partida</button></div></div>
+    <div class="box" id="players"></div>
+    <div class="box" id="controls"></div>
+    <div class="box" id="table"></div>
+    <div class="box" id="log"></div>
+  </div>
+</div>
+<div id="modal"><div class="mwin"><div class="mbody"></div><div class="mbtns"></div></div></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/arte.js"></script>
+<script src="js/juego.js"></script>
+<script src="js/cpu.js"></script>
+<script src="js/red.js"></script>
+<script src="js/interfaz.js"></script>
+</body>
+</html>
